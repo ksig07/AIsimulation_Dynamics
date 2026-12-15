@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angular Motion | Editable Gear Train</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18252f;
+      --muted: #60717d;
+      --line: #dce5e8;
+      --paper: #f5f8f7;
+      --panel: #ffffff;
+      --teal: #147d79;
+      --teal-dark: #0e625f;
+      --amber: #d58a28;
+      --shadow: 0 12px 34px rgba(30, 56, 62, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell {
+      width: min(1280px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 30px 0 46px;
+    }
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal-dark);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.85rem, 4vw, 2.6rem);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+    .intro {
+      max-width: 720px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .model-tag {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 13px;
+      border: 1px solid #c9e2df;
+      border-radius: 999px;
+      background: #eaf6f4;
+      color: var(--teal-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .model-tag::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #31a59c;
+      content: "";
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(285px, 350px) minmax(0, 1fr);
+      align-items: start;
+      gap: 18px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .controls { padding: 20px; }
+    .section-title { margin: 0; font-size: 1rem; letter-spacing: -0.015em; }
+    .section-note {
+      margin: 6px 0 16px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .field-list { display: grid; gap: 11px; }
+    .field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 112px;
+      align-items: center;
+      gap: 10px;
+    }
+    .field label {
+      color: #344954;
+      font-size: 0.83rem;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+    .field label span {
+      display: block;
+      margin-top: 3px;
+      color: #86949a;
+      font-size: 0.71rem;
+      font-weight: 500;
+    }
+    .field input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 8px 9px;
+      border: 1px solid #d5e0e3;
+      border-radius: 9px;
+      background: #fbfdfd;
+      color: var(--ink);
+    }
+    .select-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 7px 9px;
+      border: 1px solid #d5e0e3;
+      border-radius: 9px;
+      background: #fbfdfd;
+      color: var(--ink);
+    }
+    input:focus-visible, button:focus-visible {
+      outline: 3px solid rgba(20, 125, 121, 0.23);
+      outline-offset: 2px;
+    }
+    .divider { height: 1px; margin: 14px 0; background: #e9eff0; }
+    .control-buttons { display: flex; gap: 8px; margin-top: 13px; }
+    .control-buttons button, .gear-order button, .transport button {
+      min-height: 44px;
+      border-radius: 9px;
+      font-weight: 700;
+    }
+    .primary-button {
+      flex: 1;
+      border: 1px solid var(--teal);
+      background: var(--teal);
+      color: white;
+    }
+    .primary-button:hover { background: var(--teal-dark); }
+    .primary-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    .secondary-button {
+      padding: 0 12px;
+      border: 1px solid #d8e2e4;
+      background: #fff;
+      color: #344954;
+    }
+    .secondary-button:hover:not(:disabled) { background: #f3f7f7; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    .gear-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 17px 0 8px;
+    }
+    .gear-section-head h3 { margin: 0; font-size: 0.9rem; }
+    .gear-count { color: var(--muted); font-size: 0.75rem; }
+    .gear-list { display: grid; gap: 6px; }
+    .gear-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 5px;
+    }
+    .gear-select {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      padding: 8px 9px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: #f4f7f7;
+      color: #304650;
+      text-align: left;
+    }
+    .gear-select[aria-pressed="true"] {
+      border-color: #a7d3cf;
+      background: #eaf6f4;
+      color: #124f4d;
+    }
+    .gear-select:hover { background: #edf3f3; }
+    .gear-dot {
+      flex: 0 0 auto;
+      width: 12px;
+      height: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      border-radius: 50%;
+    }
+    .gear-select-text { min-width: 0; }
+    .gear-select-text strong, .gear-select-text small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .gear-select-text strong { font-size: 0.79rem; }
+    .gear-select-text small { margin-top: 2px; color: var(--muted); font-size: 0.68rem; }
+    .gear-order { display: flex; gap: 3px; }
+    .gear-order button {
+      width: 38px;
+      padding: 0;
+      border: 1px solid #dce5e7;
+      background: #fff;
+      color: #50636c;
+      font-size: 0.9rem;
+    }
+    .gear-order button:hover:not(:disabled) { background: #f1f6f6; }
+    .editor-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .editor-head h3 { margin: 0; font-size: 0.88rem; }
+    #selectedRole { color: var(--muted); font-size: 0.72rem; }
+    .color-input {
+      width: 44px;
+      height: 44px;
+      justify-self: end;
+      padding: 3px;
+      border: 1px solid #d5e0e3;
+      border-radius: 8px;
+      background: white;
+    }
+    .workspace { display: grid; gap: 15px; }
+    .visual-panel { overflow: hidden; }
+    .visual-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 19px 20px 0;
+    }
+    .visual-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .scene-badge {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #f2f6f6;
+      color: #46606a;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .scene-wrap { padding: 4px 10px 0; }
+    #scene {
+      display: block;
+      width: 100%;
+      height: 320px;
+      touch-action: none;
+      cursor: grab;
+    }
+    #scene.is-dragging { cursor: grabbing; }
+    .scene-hint {
+      margin: 0;
+      padding: 0 20px 12px;
+      color: #6d7c82;
+      font-size: 0.74rem;
+      line-height: 1.4;
+    }
+    .transport {
+      display: grid;
+      grid-template-columns: auto auto minmax(120px, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px 17px;
+      border-top: 1px solid #edf1f2;
+    }
+    .transport button { min-width: 76px; padding: 0 11px; }
+    #timeSlider { width: 100%; accent-color: var(--teal); }
+    #timeReadout {
+      min-width: 54px;
+      color: #354c56;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .results-panel { padding: 17px 19px 14px; }
+    .panel-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+    .panel-title-row p { margin: 0; color: var(--muted); font-size: 0.75rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
+    th, td { padding: 8px 7px; border-bottom: 1px solid #edf1f2; text-align: right; white-space: nowrap; }
+    th { color: #66777e; font-size: 0.7rem; font-weight: 700; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .result-gear { display: inline-flex; align-items: center; gap: 7px; }
+    .chart-panel { padding: 18px 20px 12px; }
+    .chart-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .chart-title-row p { margin: 0; color: var(--muted); font-size: 0.75rem; }
+    #plot { display: block; width: 100%; height: 205px; margin-top: 6px; }
+    .equations { padding: 18px 20px; }
+    .equation-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      margin-top: 11px;
+    }
+    .equation {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #f5f8f8;
+      color: #334a53;
+      font-family: "Cambria Math", Cambria, Georgia, serif;
+      font-size: 0.91rem;
+      line-height: 1.3;
+    }
+    .assumption {
+      margin: 11px 0 0;
+      color: var(--muted);
+      font-size: 0.77rem;
+      line-height: 1.45;
+    }
+    .error {
+      min-height: 1.1em;
+      margin: 10px 0 0;
+      color: #a13932;
+      font-size: 0.77rem;
+      line-height: 1.35;
+    }
+    footer { margin-top: 18px; color: #75848a; font-size: 0.73rem; text-align: center; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+      .controls { padding: 16px; }
+      #scene { height: 290px; }
+      th, td { padding-left: 5px; padding-right: 5px; }
+    }
+    @media (max-width: 720px) {
+      .app-shell { width: min(100% - 24px, 560px); padding-top: 21px; }
+      header { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .layout { grid-template-columns: 1fr; }
+      .workspace { order: 0; }
+      .controls { order: 1; }
+      #scene { height: 255px; }
+      .equation-grid { grid-template-columns: 1fr; }
+      .transport { grid-template-columns: auto auto minmax(70px, 1fr) auto; padding-left: 12px; padding-right: 12px; }
+      .visual-heading, .chart-panel, .equations, .results-panel { padding-left: 15px; padding-right: 15px; }
+      .scene-hint { padding-left: 15px; padding-right: 15px; }
+    }
+    @media (max-width: 390px) {
+      .scene-badge { white-space: normal; text-align: center; }
+      .transport { grid-template-columns: auto auto minmax(55px, 1fr) auto; gap: 5px; }
+      .transport button { min-width: 62px; padding: 0 7px; font-size: 0.78rem; }
+      #timeReadout { min-width: 43px; font-size: 0.72rem; }
+      .visual-heading { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header>
+      <div>
+        <p class="eyebrow">ME EN 204 · interactive dynamics model</p>
+        <h1>Adjustable radial gear layout</h1>
+        <p class="intro">Place each follower around the driver, set its angle from horizontal, and compare the linked angular motion.</p>
+      </div>
+      <div class="model-tag">Constant acceleration</div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls" aria-labelledby="setupTitle">
+        <h2 class="section-title" id="setupTitle">Gear arrangement</h2>
+        <p class="section-note">Select a gear to edit its properties. Followers mesh directly with the driver and can be placed at different angles.</p>
+        <div class="field-list">
+          <div class="field">
+            <label for="omega0">Driver starting speed <span>ω₁₀ (rad/s)</span></label>
+            <input id="omega0" type="number" min="-1000" max="1000" step="any" value="0">
+          </div>
+          <div class="field">
+            <label for="duration">Run duration <span>T (s)</span></label>
+            <input id="duration" type="number" min="0.1" max="120" step="any" value="4">
+          </div>
+        </div>
+
+        <div class="gear-section-head">
+          <h3>Gear positions</h3>
+          <span class="gear-count" id="gearCount">3 gears</span>
+        </div>
+        <div class="gear-list" id="gearList" aria-label="Select a gear to edit"></div>
+        <div class="control-buttons">
+          <button class="primary-button" id="addFollower" type="button">+ Add follower</button>
+          <button class="secondary-button" id="removeGear" type="button">Remove</button>
+        </div>
+        <div class="divider"></div>
+        <section aria-labelledby="editorTitle">
+          <div class="editor-head">
+            <h3 id="editorTitle">Selected gear</h3>
+            <span id="selectedRole">Driver</span>
+          </div>
+          <div class="field-list">
+            <div class="field">
+              <label for="gearRadius">Pitch radius <span>r (m)</span></label>
+              <input id="gearRadius" type="number" min="0.02" max="1.5" step="any">
+            </div>
+            <div class="field">
+              <label for="gearInertia">Mass moment of inertia <span>I (kg·m²)</span></label>
+              <input id="gearInertia" type="number" min="0.01" max="1000" step="any">
+            </div>
+            <div class="field">
+              <label for="gearMoment">Applied couple moment <span>M (N·m); CCW positive</span></label>
+              <input id="gearMoment" type="number" min="-1000" max="1000" step="any">
+            </div>
+            <div class="field">
+              <label for="anglePreset">Common follower angle <span>Measured from horizontal</span></label>
+              <select id="anglePreset" class="select-input">
+                <option value="custom">Custom angle</option>
+                <option value="30">30°</option>
+                <option value="45">45°</option>
+                <option value="60">60°</option>
+                <option value="90">90°</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gearAngle">Angle from horizontal <span>φ (degrees); CCW positive</span></label>
+              <input id="gearAngle" type="number" min="-180" max="180" step="any">
+            </div>
+            <div class="field">
+              <label for="gearColor">Gear color <span>Used in diagram and plot</span></label>
+              <input id="gearColor" class="color-input" type="color" value="#147d79" aria-label="Selected gear color">
+            </div>
+          </div>
+        </section>
+        <p class="error" id="errorMessage" role="alert"></p>
+      </aside>
+
+      <section class="workspace" aria-label="Gear train simulation">
+        <section class="panel visual-panel" aria-labelledby="visualTitle">
+          <div class="visual-heading">
+            <div>
+              <h2 class="section-title" id="visualTitle">Gear positions</h2>
+              <p>Each follower meshes directly with the driver at its selected angle.</p>
+            </div>
+            <div class="scene-badge" id="momentReadout">Net drive moment: 1.00 N·m</div>
+          </div>
+          <div class="scene-wrap"><canvas id="scene" aria-label="Draggable diagram of a driver gear and radial followers"></canvas></div>
+          <p class="scene-hint">Drag a follower around the driver to set its angle. A dashed construction guide shows the angle from horizontal while you move it, then disappears on release.</p>
+          <div class="transport">
+            <button class="primary-button" id="playButton" type="button">▶ Play</button>
+            <button class="secondary-button" id="resetButton" type="button">↺ Reset</button>
+            <input id="timeSlider" type="range" min="0" max="4" step="0.01" value="0" aria-label="Scrub simulation time">
+            <output id="timeReadout">0.00 s</output>
+          </div>
+        </section>
+
+        <section class="panel results-panel" aria-labelledby="resultsTitle">
+          <div class="panel-title-row">
+            <h2 class="section-title" id="resultsTitle">Motion at selected time</h2>
+            <p id="accelReadout">Driver α = 0.250 rad/s²</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Order</th><th>Gear</th><th>Radius (m)</th><th>Position φ (°)</th><th>Moment (N·m)</th><th>α (rad/s²)</th><th>ω (rad/s)</th><th>θ (rad)</th></tr>
+              </thead>
+              <tbody id="resultRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel chart-panel" aria-labelledby="plotTitle">
+          <div class="chart-title-row">
+            <h2 class="section-title" id="plotTitle">Angular position over time</h2>
+            <p>Each line uses its gear color · θ in radians</p>
+          </div>
+          <canvas id="plot" aria-label="Angular position versus time for every gear"></canvas>
+        </section>
+
+        <section class="panel equations" aria-labelledby="equationTitle">
+          <h2 class="section-title" id="equationTitle">Gear-train model</h2>
+          <div class="equation-grid">
+            <div class="equation">g₁ = 1; &nbsp; gᵢ = −r₁/rᵢ for each follower</div>
+            <div class="equation">Iₑq = Σ Iᵢgᵢ²; &nbsp; Mₑq = Σ Mᵢgᵢ</div>
+            <div class="equation">α₁ = Mₑq/Iₑq; &nbsp; αᵢ = gᵢα₁</div>
+            <div class="equation">ωᵢ = gᵢω₁; &nbsp; θᵢ = gᵢθ₁</div>
+            <div class="equation">xᵢ = (r₁+rᵢ)cosφᵢ; &nbsp; yᵢ = (r₁+rᵢ)sinφᵢ</div>
+          </div>
+          <p class="assumption">Assumptions: rigid external gears, no slip or backlash, negligible friction, constant applied moments, and each follower meshes directly with the driver. Followers may not overlap; any follower-to-follower contact is ignored. Initial follower speeds are constrained by their gear ratios.</p>
+        </section>
+      </section>
+    </div>
+    <footer>Standalone simulation · open this file in a modern browser</footer>
+  </main>
+
+  <script>
+    const MAX_GEARS = 8;
+    const palette = ["#147d79", "#d58a28", "#4776b5", "#8b5bb2", "#c54e55", "#34916a", "#b26535", "#547a9a"];
+    let nextFollowerLetter = 67;
+    let gears = [
+      { id: "driver", name: "Driver", radius: 0.2, inertia: 2, moment: 1, color: palette[0], angle: 0 },
+      { id: "follower-a", name: "Follower A", radius: 0.2, inertia: 1, moment: 0, color: palette[1], angle: 30 },
+      { id: "follower-b", name: "Follower B", radius: 0.2, inertia: 1, moment: 0, color: palette[2], angle: 120 }
+    ];
+    let selectedId = gears[0].id;
+    let model = null;
+    let currentTime = 0;
+    let isPlaying = false;
+    let startAtTime = 0;
+    let animationStart = 0;
+    let frameRequest = 0;
+    let dragState = null;
+
+    const omegaInput = document.getElementById("omega0");
+    const durationInput = document.getElementById("duration");
+    const gearRadiusInput = document.getElementById("gearRadius");
+    const gearInertiaInput = document.getElementById("gearInertia");
+    const gearMomentInput = document.getElementById("gearMoment");
+    const gearAngleInput = document.getElementById("gearAngle");
+    const anglePreset = document.getElementById("anglePreset");
+    const gearColorInput = document.getElementById("gearColor");
+    const gearList = document.getElementById("gearList");
+    const errorMessage = document.getElementById("errorMessage");
+    const playButton = document.getElementById("playButton");
+    const resetButton = document.getElementById("resetButton");
+    const timeSlider = document.getElementById("timeSlider");
+    const scene = document.getElementById("scene");
+    const plot = document.getElementById("plot");
+
+    function selectedIndex() {
+      return gears.findIndex((gear) => gear.id === selectedId);
+    }
+
+    function orderedGears() {
+      return [gears[0], ...gears.slice(1).sort((a, b) => a.angle - b.angle)];
+    }
+
+    function followersOverlap(list) {
+      const driver = list[0];
+      for (let i = 1; i < list.length; i += 1) {
+        const ri = list[i].radius;
+        const di = driver.radius + ri;
+        const ai = list[i].angle * Math.PI / 180;
+        const xi = di * Math.cos(ai);
+        const yi = di * Math.sin(ai);
+        for (let j = i + 1; j < list.length; j += 1) {
+          const rj = list[j].radius;
+          const dj = driver.radius + rj;
+          const aj = list[j].angle * Math.PI / 180;
+          const xj = dj * Math.cos(aj);
+          const yj = dj * Math.sin(aj);
+          if (Math.hypot(xi - xj, yi - yj) < ri + rj - 1e-8) return true;
+        }
+      }
+      return false;
+    }
+
+    function fmt(value) {
+      const rounded = Math.abs(value) < 0.0005 ? 0 : value;
+      return rounded.toFixed(3).replace(/\.?(0+)$/, "");
+    }
+
+    function deriveModel() {
+      const omega10 = Number(omegaInput.value);
+      const duration = Number(durationInput.value);
+      const globalsValid = Number.isFinite(omega10) && omega10 >= -1000 && omega10 <= 1000 &&
+        Number.isFinite(duration) && duration >= 0.1 && duration <= 120;
+      const gearsValid = gears.every((gear) =>
+        Number.isFinite(gear.radius) && gear.radius >= 0.02 && gear.radius <= 1.5 &&
+        Number.isFinite(gear.inertia) && gear.inertia >= 0.01 && gear.inertia <= 1000 &&
+        Number.isFinite(gear.moment) && gear.moment >= -1000 && gear.moment <= 1000 &&
+        Number.isFinite(gear.angle) && gear.angle >= -180 && gear.angle <= 180 &&
+        /^#[0-9a-f]{6}$/i.test(gear.color)
+      );
+      if (!globalsValid || !gearsValid || followersOverlap(gears)) {
+        errorMessage.textContent = followersOverlap(gears)
+          ? "Follower gears overlap. Drag them apart or change their angles or radii."
+          : "Check each gear's radius, inertia, moment, and angle, along with the run inputs.";
+        playButton.disabled = true;
+        timeSlider.disabled = true;
+        model = null;
+        return null;
+      }
+      const ordered = orderedGears();
+      const ratios = ordered.map((gear, i) => i === 0 ? 1 : -ordered[0].radius / gear.radius);
+      const equivalentInertia = ordered.reduce((sum, gear, i) => sum + gear.inertia * ratios[i] * ratios[i], 0);
+      const equivalentMoment = ordered.reduce((sum, gear, i) => sum + gear.moment * ratios[i], 0);
+      const alphaDriver = equivalentMoment / equivalentInertia;
+      errorMessage.textContent = "";
+      playButton.disabled = false;
+      timeSlider.disabled = false;
+      return { omega10, duration, ordered, ratios, equivalentInertia, equivalentMoment, alphaDriver };
+    }
+
+    function motionAt(t) {
+      const thetaDriver = model.omega10 * t + 0.5 * model.alphaDriver * t * t;
+      const omegaDriver = model.omega10 + model.alphaDriver * t;
+      return model.ordered.map((gear, i) => ({
+        theta: model.ratios[i] * thetaDriver,
+        omega: model.ratios[i] * omegaDriver,
+        alpha: model.ratios[i] * model.alphaDriver
+      }));
+    }
+
+    function renderGearList() {
+      gearList.replaceChildren();
+      orderedGears().forEach((gear, index) => {
+        const row = document.createElement("div");
+        row.className = "gear-row";
+        const select = document.createElement("button");
+        select.type = "button";
+        select.className = "gear-select";
+        select.setAttribute("aria-pressed", String(gear.id === selectedId));
+        const dot = document.createElement("span");
+        dot.className = "gear-dot";
+        dot.style.backgroundColor = gear.color;
+        const text = document.createElement("span");
+        text.className = "gear-select-text";
+        const strong = document.createElement("strong");
+        strong.textContent = (index + 1) + " · " + gear.name;
+        const small = document.createElement("small");
+        small.textContent = (index === 0 ? "driver · " : "φ " + fmt(gear.angle) + "° · ") +
+          "r " + fmt(gear.radius) + " m · I " + fmt(gear.inertia) + " kg·m²";
+        text.append(strong, small);
+        select.append(dot, text);
+        select.addEventListener("click", () => {
+          selectedId = gear.id;
+          renderGearList();
+          renderEditor();
+        });
+        row.append(select);
+        gearList.append(row);
+      });
+      document.getElementById("gearCount").textContent = gears.length + (gears.length === 1 ? " gear" : " gears");
+      document.getElementById("addFollower").disabled = gears.length >= MAX_GEARS;
+      document.getElementById("removeGear").disabled = selectedIndex() <= 0;
+    }
+
+    function layoutFor(list, canvasWidth, canvasHeight) {
+      const driverRadius = list[0].radius;
+      const maxFollowerRadius = list.length > 1 ? Math.max(...list.slice(1).map((gear) => gear.radius)) : 0;
+      const extent = Math.max(driverRadius, driverRadius + 2 * maxFollowerRadius);
+      const scale = Math.max(0.01, Math.min(
+        (canvasWidth - 56) / (2 * extent),
+        (canvasHeight - 48) / (2 * extent)
+      ));
+      const driver = { x: canvasWidth / 2, y: canvasHeight / 2, radius: driverRadius * scale };
+      const centers = [driver];
+      for (let i = 1; i < list.length; i += 1) {
+        const gear = list[i];
+        const angle = gear.angle * Math.PI / 180;
+        const distance = (driverRadius + gear.radius) * scale;
+        centers.push({
+          x: driver.x + distance * Math.cos(angle),
+          y: driver.y - distance * Math.sin(angle),
+          radius: gear.radius * scale
+        });
+      }
+      return {
+        scale,
+        centers
+      };
+    }
+
+    function fitCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width, height };
+    }
+
+    function drawGear(ctx, cx, cy, radius, angle, color, number) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-angle);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#28424a";
+      ctx.stroke();
+      const tickCount = 20;
+      for (let i = 0; i < tickCount; i += 1) {
+        const a = i * Math.PI * 2 / tickCount;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * radius * 0.84, Math.sin(a) * radius * 0.84);
+        ctx.lineTo(Math.cos(a) * radius * 0.97, Math.sin(a) * radius * 0.97);
+        ctx.lineWidth = Math.max(1, Math.min(2.4, radius * 0.014));
+        ctx.strokeStyle = "#24434b";
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(radius * 0.72, 0);
+      ctx.lineWidth = Math.max(2, radius * 0.025);
+      ctx.strokeStyle = "#18353d";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(10, radius * 0.19), 0, Math.PI * 2);
+      ctx.fillStyle = "#f8fbfb";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(24, 53, 61, .55)";
+      ctx.stroke();
+      ctx.fillStyle = "#18353d";
+      ctx.font = "700 " + Math.max(11, Math.min(17, radius * 0.22)) + "px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(number), 0, 0);
+      ctx.restore();
+    }
+
+    function drawConstructionGuide(ctx, driverCenter, followerCenter, angleDegrees) {
+      const angle = angleDegrees * Math.PI / 180;
+      const distance = Math.hypot(followerCenter.x - driverCenter.x, followerCenter.y - driverCenter.y);
+      const arcRadius = Math.max(24, Math.min(48, distance * 0.28));
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#75858b";
+      ctx.beginPath();
+      ctx.moveTo(driverCenter.x, driverCenter.y);
+      ctx.lineTo(driverCenter.x + distance, driverCenter.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(driverCenter.x, driverCenter.y);
+      ctx.lineTo(followerCenter.x, followerCenter.y);
+      ctx.strokeStyle = "#147d79";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(driverCenter.x, driverCenter.y, arcRadius, 0, -angle, angle > 0);
+      ctx.strokeStyle = "#d58a28";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const labelAngle = -angle / 2;
+      ctx.fillStyle = "#273e47";
+      ctx.font = "700 12px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fmt(angleDegrees) + "°", driverCenter.x + Math.cos(labelAngle) * (arcRadius + 14),
+        driverCenter.y + Math.sin(labelAngle) * (arcRadius + 14));
+      ctx.restore();
+    }
+
+    function drawScene(motions, preview) {
+      const { ctx, width, height } = fitCanvas(scene);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#fbfdfd";
+      ctx.fillRect(0, 0, width, height);
+      const arrangement = model.ordered;
+      const layout = layoutFor(arrangement, width, height);
+      arrangement.forEach((gear, index) => {
+        if (preview && preview.id === gear.id && preview.moved) return;
+        const center = layout.centers[index];
+        drawGear(ctx, center.x, center.y, center.radius, motions[index].theta, gear.color, index + 1);
+      });
+      if (preview && preview.moved) {
+        const index = arrangement.findIndex((gear) => gear.id === preview.id);
+        if (index > 0) {
+          const gear = arrangement[index];
+          const phi = preview.angle * Math.PI / 180;
+          const distance = (arrangement[0].radius + gear.radius) * layout.scale;
+          const driverCenter = layout.centers[0];
+          const center = {
+            x: driverCenter.x + distance * Math.cos(phi),
+            y: driverCenter.y - distance * Math.sin(phi)
+          };
+          drawConstructionGuide(ctx, driverCenter, center, preview.angle);
+          drawGear(ctx, center.x, center.y, gear.radius * layout.scale, motions[index].theta, gear.color, index + 1);
+        }
+      }
+    }
+
+    function boundsFor(values) {
+      let low = Math.min(...values);
+      let high = Math.max(...values);
+      if (Math.abs(high - low) < 1e-9) {
+        const pad = Math.max(1, Math.abs(high) * 0.2);
+        return [low - pad, high + pad];
+      }
+      const pad = (high - low) * 0.12;
+      return [low - pad, high + pad];
+    }
+
+    function drawPlot() {
+      const { ctx, width, height } = fitCanvas(plot);
+      ctx.clearRect(0, 0, width, height);
+      const left = 48, right = 14, top = 12, bottom = 29;
+      const plotWidth = Math.max(1, width - left - right);
+      const plotHeight = Math.max(1, height - top - bottom);
+      const samples = 72;
+      const values = [];
+      for (let i = 0; i <= samples; i += 1) {
+        const t = model.duration * i / samples;
+        motionAt(t).forEach((motion) => values.push(motion.theta));
+      }
+      const [minY, maxY] = boundsFor(values);
+      const xAt = (t) => left + t / model.duration * plotWidth;
+      const yAt = (theta) => top + (maxY - theta) / (maxY - minY) * plotHeight;
+      ctx.font = "11px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= 4; i += 1) {
+        const y = top + plotHeight * (1 - i / 4);
+        const label = minY + (maxY - minY) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(width - right, y);
+        ctx.strokeStyle = "#e9eff0";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = "#718188";
+        ctx.fillText(fmt(label), left - 7, y);
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      [0, 0.5, 1].forEach((part) => {
+        ctx.fillStyle = "#718188";
+        ctx.fillText((model.duration * part).toFixed(1), left + plotWidth * part, top + plotHeight + 7);
+      });
+      model.ordered.forEach((gear, gearIndex) => {
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i += 1) {
+          const t = model.duration * i / samples;
+          const theta = motionAt(t)[gearIndex].theta;
+          if (i === 0) ctx.moveTo(xAt(t), yAt(theta));
+          else ctx.lineTo(xAt(t), yAt(theta));
+        }
+        ctx.strokeStyle = gear.color;
+        ctx.lineWidth = 2.1;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      });
+      const xNow = xAt(currentTime);
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = "#84939a";
+      ctx.beginPath();
+      ctx.moveTo(xNow, top);
+      ctx.lineTo(xNow, top + plotHeight);
+      ctx.stroke();
+      ctx.restore();
+      const now = motionAt(currentTime);
+      model.ordered.forEach((gear, index) => {
+        ctx.beginPath();
+        ctx.arc(xNow, yAt(now[index].theta), 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = gear.color;
+        ctx.fill();
+      });
+    }
+
+    function renderResults(motions) {
+      const rows = document.getElementById("resultRows");
+      rows.replaceChildren();
+      model.ordered.forEach((gear, index) => {
+        const row = document.createElement("tr");
+        const values = [
+          String(index + 1),
+          null,
+          fmt(gear.radius),
+          index === 0 ? "—" : fmt(gear.angle),
+          fmt(gear.moment),
+          fmt(motions[index].alpha),
+          fmt(motions[index].omega),
+          fmt(motions[index].theta)
+        ];
+        values.forEach((value, column) => {
+          const cell = document.createElement("td");
+          if (column === 1) {
+            const wrap = document.createElement("span");
+            wrap.className = "result-gear";
+            const dot = document.createElement("i");
+            dot.className = "gear-dot";
+            dot.style.backgroundColor = gear.color;
+            const label = document.createElement("span");
+            label.textContent = gear.name;
+            wrap.append(dot, label);
+            cell.append(wrap);
+          } else {
+            cell.textContent = value;
+          }
+          row.append(cell);
+        });
+        rows.append(row);
+      });
+    }
+
+    function renderAtTime(t, preview) {
+      if (!model) return;
+      currentTime = Math.max(0, Math.min(model.duration, t));
+      const motions = motionAt(currentTime);
+      document.getElementById("timeReadout").textContent = currentTime.toFixed(2) + " s";
+      document.getElementById("momentReadout").textContent =
+        "Equivalent drive moment: " + fmt(model.equivalentMoment) + " N·m";
+      document.getElementById("accelReadout").textContent =
+        "Driver α = " + fmt(model.alphaDriver) + " rad/s²";
+      timeSlider.value = String(currentTime);
+      renderResults(motions);
+      drawScene(motions, preview);
+      drawPlot();
+    }
+
+    function renderEditor() {
+      const index = selectedIndex();
+      if (index < 0) return;
+      const gear = gears[index];
+      document.getElementById("editorTitle").textContent = gear.name;
+      document.getElementById("selectedRole").textContent = index === 0 ? "Driver gear 1" : "Follower at " + fmt(gear.angle) + "°";
+      gearRadiusInput.value = String(gear.radius);
+      gearInertiaInput.value = String(gear.inertia);
+      gearMomentInput.value = String(gear.moment);
+      gearAngleInput.value = String(gear.angle);
+      gearAngleInput.disabled = index === 0;
+      anglePreset.disabled = index === 0;
+      anglePreset.value = [30, 45, 60, 90].some((angle) => Math.abs(angle - gear.angle) < 1e-8)
+        ? String(gear.angle)
+        : "custom";
+      gearColorInput.value = gear.color;
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      cancelAnimationFrame(frameRequest);
+      playButton.textContent = "▶ Play";
+    }
+
+    function refreshModel(resetTime, refreshSelection) {
+      stopPlayback();
+      renderGearList();
+      if (refreshSelection) renderEditor();
+      const nextModel = deriveModel();
+      if (!nextModel) return;
+      model = nextModel;
+      if (resetTime) currentTime = 0;
+      timeSlider.max = String(model.duration);
+      timeSlider.step = String(Math.max(0.01, model.duration / 600));
+      renderAtTime(currentTime);
+    }
+
+    function applySelectedAngle(value) {
+      const index = selectedIndex();
+      if (index <= 0) return;
+      const gear = gears[index];
+      const angle = Number(value);
+      if (!Number.isFinite(angle) || angle < -180 || angle > 180) {
+        errorMessage.textContent = "Enter an angle from -180° to 180°.";
+        gearAngleInput.value = String(gear.angle);
+        return;
+      }
+      const candidateGears = gears.map((item) => item.id === gear.id ? { ...item, angle } : item);
+      if (followersOverlap(candidateGears)) {
+        errorMessage.textContent = "That angle would make followers overlap. Try another angle.";
+        gearAngleInput.value = String(gear.angle);
+        anglePreset.value = [30, 45, 60, 90].some((preset) => Math.abs(preset - gear.angle) < 1e-8)
+          ? String(gear.angle)
+          : "custom";
+        return;
+      }
+      gear.angle = angle;
+      refreshModel(true, true);
+    }
+
+    function addFollower() {
+      if (gears.length >= MAX_GEARS) return;
+      const letter = String.fromCharCode(nextFollowerLetter++);
+      const newGear = {
+        id: "follower-" + letter.toLowerCase(),
+        name: "Follower " + letter,
+        radius: gears[gears.length - 1].radius,
+        inertia: gears[gears.length - 1].inertia,
+        moment: 0,
+        color: palette[(gears.length) % palette.length],
+        angle: 0
+      };
+      const candidates = [30, 45, 60, 90, 120, 135, 150, -150, -135, -120, -90, -60, -45, -30, 0, 180];
+      for (let angle = -180; angle <= 180; angle += 5) candidates.push(angle);
+      const available = candidates.find((angle) =>
+        !followersOverlap(gears.concat([{ ...newGear, angle }]))
+      );
+      if (available === undefined) {
+        errorMessage.textContent = "No clear position remains for another follower. Move or resize the existing gears first.";
+        return;
+      }
+      newGear.angle = available;
+      gears.push(newGear);
+      selectedId = newGear.id;
+      refreshModel(true, true);
+      gearRadiusInput.focus();
+    }
+
+    function removeSelected() {
+      const index = selectedIndex();
+      if (index <= 0) return;
+      gears.splice(index, 1);
+      selectedId = gears[Math.max(0, index - 1)].id;
+      refreshModel(true, true);
+    }
+
+    function canvasPoint(event) {
+      const rect = scene.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    function normalizeAngle(angle) {
+      return ((angle + 180) % 360 + 360) % 360 - 180;
+    }
+
+    function gearAtPoint(point) {
+      const rect = scene.getBoundingClientRect();
+      const arrangement = model.ordered;
+      const layout = layoutFor(arrangement, rect.width, rect.height);
+      for (let i = arrangement.length - 1; i >= 0; i -= 1) {
+        const center = layout.centers[i];
+        if (Math.hypot(point.x - center.x, point.y - center.y) <= center.radius) return i;
+      }
+      return -1;
+    }
+
+    function dropGearAt() {
+      if (!dragState || !dragState.moved) return;
+      const moved = gears.find((gear) => gear.id === dragState.id);
+      if (!moved) return;
+      const angle = Math.max(-180, Math.min(180, Math.round(dragState.angle * 10) / 10));
+      const candidateGears = gears.map((gear) => gear.id === moved.id ? { ...gear, angle } : gear);
+      if (followersOverlap(candidateGears)) {
+        errorMessage.textContent = "That angle would make followers overlap. Try another angle.";
+        renderAtTime(currentTime);
+        return;
+      }
+      moved.angle = angle;
+      selectedId = moved.id;
+      refreshModel(true, true);
+    }
+
+    function onPointerDown(event) {
+      if (!model) return;
+      const point = canvasPoint(event);
+      const index = gearAtPoint(point);
+      if (index < 0) return;
+      const gear = model.ordered[index];
+      selectedId = gear.id;
+      renderGearList();
+      renderEditor();
+      if (index === 0) return;
+      stopPlayback();
+      const rect = scene.getBoundingClientRect();
+      const pointerAngle = Math.atan2(rect.height / 2 - point.y, point.x - rect.width / 2) * 180 / Math.PI;
+      dragState = {
+        id: gear.id,
+        startX: point.x,
+        startY: point.y,
+        angle: gear.angle,
+        pointerOffset: normalizeAngle(gear.angle - pointerAngle),
+        moved: false
+      };
+      scene.classList.add("is-dragging");
+      scene.setPointerCapture(event.pointerId);
+    }
+
+    function onPointerMove(event) {
+      if (!dragState) return;
+      const point = canvasPoint(event);
+      if (Math.hypot(point.x - dragState.startX, point.y - dragState.startY) > 4) dragState.moved = true;
+      if (dragState.moved) {
+        const rect = scene.getBoundingClientRect();
+        const pointerAngle = Math.atan2(rect.height / 2 - point.y, point.x - rect.width / 2) * 180 / Math.PI;
+        dragState.angle = normalizeAngle(pointerAngle + dragState.pointerOffset);
+      }
+      if (dragState.moved && model) renderAtTime(currentTime, dragState);
+    }
+
+    function onPointerUp(event) {
+      if (!dragState) return;
+      dropGearAt();
+      dragState = null;
+      scene.classList.remove("is-dragging");
+      if (model) renderAtTime(currentTime);
+    }
+
+    document.getElementById("addFollower").addEventListener("click", addFollower);
+    document.getElementById("removeGear").addEventListener("click", removeSelected);
+    omegaInput.addEventListener("input", () => refreshModel(true, false));
+    durationInput.addEventListener("input", () => refreshModel(true, false));
+    anglePreset.addEventListener("change", () => {
+      if (anglePreset.value !== "custom") applySelectedAngle(anglePreset.value);
+    });
+    gearAngleInput.addEventListener("change", () => applySelectedAngle(gearAngleInput.value));
+    gearRadiusInput.addEventListener("input", () => {
+      const index = selectedIndex();
+      if (index < 0) return;
+      gears[index].radius = Number(gearRadiusInput.value);
+      refreshModel(true, false);
+    });
+    gearInertiaInput.addEventListener("input", () => {
+      const index = selectedIndex();
+      if (index < 0) return;
+      gears[index].inertia = Number(gearInertiaInput.value);
+      refreshModel(true, false);
+    });
+    gearMomentInput.addEventListener("input", () => {
+      const index = selectedIndex();
+      if (index < 0) return;
+      gears[index].moment = Number(gearMomentInput.value);
+      refreshModel(true, false);
+    });
+    gearColorInput.addEventListener("input", () => {
+      const index = selectedIndex();
+      if (index < 0) return;
+      gears[index].color = gearColorInput.value;
+      renderGearList();
+      if (model) renderAtTime(currentTime);
+    });
+    timeSlider.addEventListener("input", () => {
+      stopPlayback();
+      renderAtTime(Number(timeSlider.value));
+    });
+    resetButton.addEventListener("click", () => {
+      stopPlayback();
+      renderAtTime(0);
+    });
+    playButton.addEventListener("click", () => {
+      if (!model) return;
+      if (isPlaying) {
+        stopPlayback();
+        return;
+      }
+      if (currentTime >= model.duration) currentTime = 0;
+      startAtTime = currentTime;
+      animationStart = performance.now();
+      isPlaying = true;
+      playButton.textContent = "Ⅱ Pause";
+      frameRequest = requestAnimationFrame(tick);
+    });
+    function tick(timestamp) {
+      if (!isPlaying || !model) return;
+      currentTime = startAtTime + (timestamp - animationStart) / 1000;
+      if (currentTime >= model.duration) {
+        renderAtTime(model.duration);
+        stopPlayback();
+        return;
+      }
+      renderAtTime(currentTime);
+      frameRequest = requestAnimationFrame(tick);
+    }
+    scene.addEventListener("pointerdown", onPointerDown);
+    scene.addEventListener("pointermove", onPointerMove);
+    scene.addEventListener("pointerup", onPointerUp);
+    scene.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("resize", () => {
+      if (model) renderAtTime(currentTime);
+    });
+
+    renderGearList();
+    renderEditor();
+    model = deriveModel();
+    timeSlider.max = String(model.duration);
+    timeSlider.step = String(Math.max(0.01, model.duration / 600));
+    renderAtTime(0);
+  </script>
+</body>
+</html>
